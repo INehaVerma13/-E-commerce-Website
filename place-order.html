@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Secure checkout for VoltTech premium gadgets. Enter shipping details and payment info to complete your ecosystem order.">
+  <title>VoltTech | Secure Checkout</title>
+  
+  <!-- CSS Stylesheets -->
+  <link rel="stylesheet" href="assets/css/style.css">
+  
+  <!-- Custom inline styles for Checkout Page -->
+  <style>
+    .checkout-section {
+      padding-top: calc(var(--header-height) + 40px);
+      padding-bottom: 80px;
+    }
+    
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: 50px;
+      align-items: flex-start;
+      margin-top: 32px;
+    }
+    
+    @media (max-width: 992px) {
+      .checkout-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    /* --- WIZARD STEPS NAVIGATION --- */
+    .wizard-steps {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      position: relative;
+    }
+    
+    .wizard-steps::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 10%;
+      width: 80%;
+      height: 2px;
+      background: var(--bg-tertiary);
+      z-index: 1;
+    }
+    
+    .wizard-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+      flex: 1;
+    }
+    
+    .step-number {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--bg-tertiary);
+      border: 2px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all var(--transition-normal);
+      font-family: var(--font-heading);
+    }
+    
+    .wizard-step.active .step-number {
+      border-color: var(--accent-cyan);
+      background: var(--accent-cyan);
+      color: #000000;
+      box-shadow: 0 0 15px var(--accent-cyan-glow);
+    }
+    
+    .wizard-step.completed .step-number {
+      border-color: var(--success);
+      background: var(--success);
+      color: #ffffff;
+    }
+    
+    .step-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 10px;
+      color: var(--text-muted);
+    }
+    
+    .wizard-step.active .step-label {
+      color: var(--text-primary);
+    }
+    
+    /* --- PANELS --- */
+    .checkout-card {
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 32px;
+      margin-bottom: 24px;
+    }
+    
+    .checkout-panel {
+      display: none;
+    }
+    
+    .checkout-panel.active {
+      display: block;
+      animation: fadeIn 0.4s ease-in-out;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .checkout-panel h2 {
+      font-size: 22px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 12px;
+    }
+    
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    
+    .form-grid-full {
+      grid-column: span 2;
+    }
+    
+    @media (max-width: 576px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-grid-full {
+        grid-column: span 1;
+      }
+    }
+    
+    /* --- CREDIT CARD DISPLAY --- */
+    .credit-card-preview {
+      width: 100%;
+      max-width: 380px;
+      height: 220px;
+      background: linear-gradient(135deg, #1e1b4b 0%, #311042 50%, #030712 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin: 0 auto 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      position: relative;
+      overflow: hidden;
+      font-family: monospace;
+    }
+    
+    .credit-card-preview::before {
+      content: '';
+      position: absolute;
+      top: -20%;
+      right: -20%;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(0, 242, 254, 0.1) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    
+    .card-chip {
+      width: 48px;
+      height: 36px;
+      background: linear-gradient(135deg, #ffd700 0%, #b8860b 100%);
+      border-radius: 6px;
+    }
+    
+    .card-number-display {
+      font-size: 20px;
+      letter-spacing: 0.15em;
+      color: #ffffff;
+      margin: 20px 0;
+      word-spacing: 0.25em;
+    }
+    
+    .card-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    
+    .card-label {
+      font-size: 8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+    
+    .card-value {
+      font-size: 14px;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    
+    /* --- STICKY SUMMARY SIDEBAR --- */
+    .summary-sidebar {
+      background: var(--glass-card-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      position: sticky;
+      top: calc(var(--header-height) + 20px);
+    }
+    
+    .summary-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 12px;
+    }
+    
+    .summary-items {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 280px;
+      overflow-y: auto;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding-bottom: 20px;
+    }
+    
+    .summary-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .summary-item img {
+      width: 50px;
+      height: 50px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      background: var(--bg-tertiary);
+      border: 1px solid var(--glass-border);
+    }
+    
+    .summary-item-info {
+      flex: 1;
+    }
+    
+    .summary-item-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+    
+    .summary-item-price {
+      font-size: 12px;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+    
+    .summary-coupon-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    
+    .summary-coupon-row input {
+      flex: 1;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    
+    .summary-coupon-row button {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all var(--transition-fast);
+    }
+    
+    .summary-coupon-row button:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+    
+    .summary-billing {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 14px;
+    }
+    
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-secondary);
+    }
+    
+    .summary-total {
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 16px;
+      margin-top: 4px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    
+    .summary-total span {
+      color: var(--accent-cyan);
+    }
+    
+    /* --- SUCCESS MODAL --- */
+    .success-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(8, 9, 13, 0.95);
+      backdrop-filter: blur(10px);
+      z-index: 3000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .success-modal-overlay.active {
+      display: flex;
+    }
+    
+    .success-modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 50px 40px;
+      text-align: center;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 20px 50px rgba(0, 242, 254, 0.1);
+      animation: zoomIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    
+    @keyframes zoomIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    
+    .success-icon-wrapper {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: rgba(16, 185, 129, 0.1);
+      border: 2px solid var(--success);
+      color: var(--success);
+      font-size: 40px;
+      margin: 0 auto 30px;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+    }
+    
+    .success-order-id {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--glass-border);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-family: monospace;
+      font-size: 15px;
+      color: var(--accent-cyan);
+      display: inline-block;
+    
+    /* Payment Method Selectors */
+    .payment-methods {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 30px;
+    }
+    .payment-method-btn {
+      flex: 1;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .payment-method-btn.active {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 242, 254, 0.05);
+      box-shadow: 0 0 10px var(--accent-cyan-glow);
+    }
+    .payment-method-icon {
+      font-size: 24px;
+    }
+    .payment-method-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .payment-detail-container {
+      display: none;
+    }
+    .payment-detail-container.active {
+      display: block;
+    }
+    
+    /* QR code simulation */
+    .qr-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .qr-mock {
+      width: 140px;
+      height: 140px;
+      background: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- --- HEADER / NAVIGATION --- -->
+  <header>
+    <div class="header-container">
+      <a href="index.html" class="logo">
+        <div class="logo-dot"></div>
+        <span>Volt</span>Tech
+      </a>
+      
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="shop.html">Shop</a>
+        <a href="product.html?id=6">Special Speaker</a>
+        <a href="place-order.html" class="active">Place Order</a>
+      </nav>
+      
+      <div class="nav-actions">
+        <button class="nav-btn" id="cart-btn" title="Cart" style="pointer-events: none; opacity: 0.5;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+          <span class="cart-count">0</span>
+        </button>
+        <button class="nav-btn menu-toggle" aria-label="Menu Toggle">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- --- CHECKOUT SECTION --- -->
+  <main class="container checkout-section">
+    <h1 style="font-size: 36px; margin-bottom: 8px;">Place Your Order</h1>
+    <p style="color: var(--text-secondary); margin-bottom: 40px;">Finalize your tech order with secure payments and trackable delivery.</p>
+    
+    <div class="checkout-layout">
+      <!-- Checkout forms on Left -->
+      <section>
+        <!-- Wizard Navigation -->
+        <div class="wizard-steps">
+          <div class="wizard-step active" id="wstep-1">
+            <div class="step-number">1</div>
+            <span class="step-label">Shipping</span>
+          </div>
+          <div class="wizard-step" id="wstep-2">
+            <div class="step-number">2</div>
+            <span class="step-label">Payment</span>
+          </div>
+          <div class="wizard-step" id="wstep-3">
+            <div class="step-number">3</div>
+            <span class="step-label">Confirmation</span>
+          </div>
+        </div>
+        
+        <!-- Forms inside Container card -->
+        <div class="checkout-card">
+          <!-- Step 1 Panel: Shipping -->
+          <div class="checkout-panel active" id="panel-shipping">
+            <h2>Shipping Details</h2>
+            <form id="form-shipping" onsubmit="event.preventDefault(); goToStep(2);">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="ship-first">First Name *</label>
+                  <input type="text" class="form-control" id="ship-first" required placeholder="e.g. Aarav">
+                </div>
+                <div class="form-group">
+                  <label for="ship-last">Last Name *</label>
+                  <input type="text" class="form-control" id="ship-last" required placeholder="e.g. Sharma">
+                </div>
+                <div class="form-group form-grid-full">
+                  <label for="ship-email">Email Address *</label>
+                  <input type="email" class="form-control" id="ship-email" required placeholder="e.g. aarav@example.com">
+                </div>
+                <div class="form-group form-grid-full">
+                  <label for="ship-phone">10-Digit Mobile Number *</label>
+                  <input type="tel" class="form-control" id="ship-phone" required placeholder="e.g. 9876543210" pattern="[6-9][0-9]{9}">
+                </div>
+                <div class="form-group form-grid-full">
+                  <label for="ship-addr">Delivery Address *</label>
+                  <input type="text" class="form-control" id="ship-addr" required placeholder="Flat, House no., Building, Company, Apartment, Street">
+                </div>
+                <div class="form-group">
+                  <label for="ship-city">City / District *</label>
+                  <input type="text" class="form-control" id="ship-city" required placeholder="e.g. Mumbai">
+                </div>
+                <div class="form-group">
+                  <label for="ship-zip">6-Digit PIN Code *</label>
+                  <input type="text" class="form-control" id="ship-zip" required placeholder="e.g. 400001" pattern="[0-9]{6}">
+                </div>
+                <div class="form-group">
+                  <label for="ship-state">State *</label>
+                  <select class="form-control" id="ship-state" required>
+                    <option value="">Select State</option>
+                    <option value="MH">Maharashtra</option>
+                    <option value="DL">Delhi</option>
+                    <option value="KA">Karnataka</option>
+                    <option value="TN">Tamil Nadu</option>
+                    <option value="UP">Uttar Pradesh</option>
+                    <option value="GJ">Gujarat</option>
+                    <option value="WB">West Bengal</option>
+                    <option value="TS">Telangana</option>
+                    <option value="HR">Haryana</option>
+                    <option value="PN">Punjab</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="ship-country">Country *</label>
+                  <select class="form-control" id="ship-country" required>
+                    <option value="IN" selected>India</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top: 32px; width: 100%;">Continue to Payment Mode</button>
+            </form>
+          </div>
+          
+          <!-- Step 2 Panel: Payment -->
+          <div class="checkout-panel" id="panel-payment">
+            <h2>Payment Mode</h2>
+            
+            <!-- Payment Option Cards -->
+            <div class="payment-methods">
+              <div class="payment-method-btn active" id="pay-mode-upi" onclick="selectPaymentMode('upi')">
+                <span class="payment-method-icon">📱</span>
+                <span class="payment-method-title">UPI (GPay/Paytm)</span>
+              </div>
+              <div class="payment-method-btn" id="pay-mode-card" onclick="selectPaymentMode('card')">
+                <span class="payment-method-icon">💳</span>
+                <span class="payment-method-title">Credit/Debit Card</span>
+              </div>
+              <div class="payment-method-btn" id="pay-mode-cod" onclick="selectPaymentMode('cod')">
+                <span class="payment-method-icon">💵</span>
+                <span class="payment-method-title">Cash on Delivery</span>
+              </div>
+            </div>
+
+            <!-- UPI details container -->
+            <div class="payment-detail-container active" id="details-upi">
+              <div class="qr-container">
+                <p style="font-size: 14px; margin-bottom: 12px; font-weight: 600;">Scan QR using GPay, PhonePe, or Paytm</p>
+                <div class="qr-mock">
+                  <svg width="120" height="120" viewBox="0 0 29 29" fill="none" stroke="#000000" stroke-width="1" stroke-linejoin="bevel">
+                    <path d="M0 0h7v7H0zm0 11h7v7H0zm0 11h7v7H0zM11 0h7v7h-7zm11 0h7v7h-7z" fill="#000"></path>
+                    <path d="M2 2h3v3H2zm0 13h3v3H2zm0 11h3v3H2zm11-13h3v3h-3zm11-11h3v3h-3z" fill="#00f2fe"></path>
+                    <path d="M12 12h2v2h-2zm3 3h2v2h-2zm-3 6h2v2h-2zm6-6h2v2h-2zm3 3h2v2h-2zm0 6h2v2h-2z" fill="#000"></path>
+                    <rect x="9" y="9" width="3" height="3" fill="#9d4edd"></rect>
+                    <rect x="20" y="20" width="4" height="4" fill="#000"></rect>
+                  </svg>
+                </div>
+                <p style="font-size: 12px; color: var(--text-secondary);">Ecosystem Merchant UPI: <strong>volttech@okaxis</strong></p>
+              </div>
+              <form id="form-payment-upi" onsubmit="event.preventDefault(); goToStep(3);">
+                <div class="form-group">
+                  <label for="upi-id">Enter UPI ID *</label>
+                  <input type="text" class="form-control" id="upi-id" required placeholder="e.g. aarav@okaxis" pattern=".+@.+">
+                </div>
+                <button type="submit" class="btn btn-primary" style="margin-top: 24px; width: 100%;">Continue to Review</button>
+              </form>
+            </div>
+
+            <!-- Card details container (original card code) -->
+            <div class="payment-detail-container" id="details-card">
+              <div class="credit-card-preview">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="card-chip"></div>
+                  <div style="color: var(--accent-cyan); font-weight: 800; font-size: 14px;">VOLT CARD</div>
+                </div>
+                <div class="card-number-display" id="cc-preview-num">•••• •••• •••• ••••</div>
+                <div class="card-meta-row">
+                  <div>
+                    <div class="card-label">Cardholder</div>
+                    <div class="card-value" id="cc-preview-name">Your Name</div>
+                  </div>
+                  <div>
+                    <div class="card-label">Expires</div>
+                    <div class="card-value" id="cc-preview-expiry">MM/YY</div>
+                  </div>
+                  <div>
+                    <div class="card-label">CVV</div>
+                    <div class="card-value" id="cc-preview-cvv">•••</div>
+                  </div>
+                </div>
+              </div>
+              
+              <form id="form-payment-card" onsubmit="event.preventDefault(); goToStep(3);">
+                <div class="form-grid">
+                  <div class="form-group form-grid-full">
+                    <label for="card-name">Cardholder Name *</label>
+                    <input type="text" class="form-control" id="card-name" placeholder="Cardholder Name" maxlength="24">
+                  </div>
+                  <div class="form-group form-grid-full">
+                    <label for="card-number">Credit Card Number *</label>
+                    <input type="text" class="form-control" id="card-number" placeholder="xxxx xxxx xxxx xxxx" maxlength="19">
+                  </div>
+                  <div class="form-group">
+                    <label for="card-expiry">Expiry Date *</label>
+                    <input type="text" class="form-control" id="card-expiry" placeholder="MM/YY" maxlength="5">
+                  </div>
+                  <div class="form-group">
+                    <label for="card-cvv">CVV Code *</label>
+                    <input type="password" class="form-control" id="card-cvv" placeholder="•••" maxlength="4">
+                  </div>
+                </div>
+                
+                <div style="display: flex; gap: 16px; margin-top: 32px;">
+                  <button type="button" class="btn btn-secondary" onclick="goToStep(1);" style="flex: 1;">Back to Shipping</button>
+                  <button type="submit" class="btn btn-primary" style="flex: 1;">Continue to Review</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- COD details container -->
+            <div class="payment-detail-container" id="details-cod">
+              <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border); padding: 24px; border-radius: var(--radius-md); text-align: center; margin-bottom: 24px;">
+                <p style="font-size: 28px; margin-bottom: 12px;">🚚</p>
+                <h3 style="font-size: 16px; margin-bottom: 8px;">Cash on Delivery Selected</h3>
+                <p style="color: var(--text-secondary); font-size: 13px; line-height: 1.6;">You can pay via Cash, UPI QR code, or Cards when the courier agent delivers the package to your doorstep. No additional COD charges apply!</p>
+              </div>
+              <form id="form-payment-cod" onsubmit="event.preventDefault(); goToStep(3);">
+                <div style="display: flex; gap: 16px; margin-top: 32px;">
+                  <button type="button" class="btn btn-secondary" onclick="goToStep(1);" style="flex: 1;">Back to Shipping</button>
+                  <button type="submit" class="btn btn-primary" style="flex: 1;">Continue to Review</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          
+          <!-- Step 3 Panel: Confirmation -->
+          <div class="checkout-panel" id="panel-confirmation">
+            <h2>Order Confirmation</h2>
+            <div style="margin-bottom: 24px;">
+              <h3 style="font-size: 16px; margin-bottom: 12px;">Ecosystem Summary</h3>
+              <p style="color: var(--text-secondary); font-size: 14px; margin-bottom: 8px;"><strong>Delivery Location:</strong> <span id="conf-address">Street address...</span></p>
+              <p style="color: var(--text-secondary); font-size: 14px;"><strong>Payment Reference:</strong> Volt Card (<span id="conf-card">xxxx-xxxx-xxxx-...</span>)</p>
+            </div>
+            
+            <div style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border); padding: 20px; border-radius: var(--radius-sm); margin-bottom: 32px;">
+              <h3 style="font-size: 14px; margin-bottom: 8px; color: var(--accent-cyan);">✓ VoltSync Shipping Checked</h3>
+              <p style="color: var(--text-secondary); font-size: 13px;">Your devices will be pre-registered with basic diagnostics matching your email setup, ensuring instantaneous pairing upon unboxing.</p>
+            </div>
+            
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary" onclick="goToStep(1);" style="flex: 1; min-width: 140px; padding: 12px;">Edit Address</button>
+              <button type="button" class="btn btn-secondary" onclick="goToStep(2);" style="flex: 1; min-width: 140px; padding: 12px;">Edit Payment</button>
+              <button type="button" class="btn btn-primary" id="btn-place-order" style="flex: 2; min-width: 200px; padding: 12px; font-weight: 800;">Place Order</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Order Summary pane on Right -->
+      <aside class="summary-sidebar">
+        <h2 class="summary-title">Order Summary</h2>
+        <div class="summary-items" id="checkout-summary-items">
+          <!-- Summary items generated dynamically -->
+        </div>
+        
+        <!-- Coupon Form -->
+        <div class="summary-coupon-row">
+          <input type="text" id="coupon-code" placeholder="Enter coupon (e.g. VOLT20)">
+          <button type="button" id="apply-coupon-btn">Apply</button>
+        </div>
+        <div id="coupon-alert" style="font-size: 11px; margin-top: -16px; margin-bottom: 16px; display: none;"></div>
+        
+        <!-- Billing breakdown -->
+        <div class="summary-billing">
+          <div class="summary-row">
+            <span>Subtotal:</span>
+            <span id="bill-subtotal">₹0</span>
+          </div>
+          <div class="summary-row">
+            <span>Shipping:</span>
+            <span>FREE</span>
+          </div>
+          <div class="summary-row" id="bill-discount-row" style="display: none; color: var(--success);">
+            <span>Discount (20% Off):</span>
+            <span id="bill-discount">-₹0</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>Grand Total:</span>
+            <span id="bill-total">₹0</span>
+          </div>
+        </div>
+        
+        <!-- Trust badge icons -->
+        <div style="margin-top: 24px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 11px; color: var(--text-secondary);">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--success); font-size: 14px;">🛡️</span>
+            <span>100% Secure Checkout SSL Encrypted</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--accent-cyan); font-size: 14px;">⚡</span>
+            <span>Est. Delivery: <strong>Within 2-3 Business Days</strong> (Express)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: var(--accent-purple); font-size: 14px;">🔄</span>
+            <span>Easy returns and exchange policies apply</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- --- SUCCESS MODAL OVERLAY --- -->
+  <div class="success-modal-overlay">
+    <div class="success-modal">
+      <div class="success-icon-wrapper flex-center">✓</div>
+      <h2 style="font-size: 28px; margin-bottom: 12px;">Ecosystem Synchronized!</h2>
+      <p style="color: var(--text-secondary); line-height: 1.6;">Thank you for your order. We have registered your smart accessories and prepared them for shipment. A shipping conformation email is on the way.</p>
+      
+      <div>
+        <span class="success-order-id" id="success-id">VOLT-98765-ABC</span>
+      </div>
+      
+      <button class="btn btn-primary" id="success-return-home" style="width: 100%;">Return to Homepage</button>
+    </div>
+  </div>
+
+  <!-- --- FOOTER --- -->
+  <footer>
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="logo">
+          <div class="logo-dot"></div>
+          <span>Volt</span>Tech
+        </a>
+        <p>Premium smart-home ecosystems engineered with modern design accents and advanced intuitive controls.</p>
+      </div>
+      
+      <div class="footer-links">
+        <h3>Ecosystem</h3>
+        <ul>
+          <li><a href="shop.html">Shop Catalog</a></li>
+          <li><a href="shop.html?category=Audio">Smart Audio</a></li>
+          <li><a href="shop.html?category=Smart Home">Home Automation</a></li>
+          <li><a href="shop.html?category=Security">Security Sentinel</a></li>
+        </ul>
+      </div>
+      
+      <div class="footer-links">
+        <h3>Support</h3>
+        <ul>
+          <li><a href="#">Security Portal</a></li>
+          <li><a href="#">Order Tracking</a></li>
+          <li><a href="#">Terms & Privacy</a></li>
+          <li><a href="#">Contact Support</a></li>
+        </ul>
+      </div>
+      
+      <div class="footer-newsletter">
+        <h3>Stay Updated</h3>
+        <p>Receive exclusive product releases, software updates, and smart hacks.</p>
+        <form class="newsletter-form" onsubmit="event.preventDefault(); alert('Subscribed to VoltTech Newsletter!');">
+          <input type="email" placeholder="Enter your email" required>
+          <button type="submit">Join</button>
+        </form>
+      </div>
+    </div>
+    
+    <div class="container footer-bottom">
+      <p>&copy; 2026 VoltTech Electronics Inc. All rights reserved.</p>
+      <div class="footer-socials">
+        <button class="social-btn" aria-label="Twitter">𝕏</button>
+        <button class="social-btn" aria-label="Instagram">📸</button>
+        <button class="social-btn" aria-label="LinkedIn">💼</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Core JavaScript -->
+  <script src="assets/js/app.js"></script>
+  
+  <!-- Checkout Multi-Step and Card Sync Logic -->
+  <script src="assets/js/place-order.js"></script>
+</body>
+</html>
